@@ -1,0 +1,27 @@
+# Runtime data: never commit customer accounts, scan logs or QR contents.
+/scanly-private/
+/storage/
+/public/scanly-private/
+data.json
+db-*
+lock
+*.log
+*.sqlite
+*.sqlite3
+*.sql
+
+# Local configuration and credentials
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Development files
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+__pycache__/
+.venv/
+node_modules/
