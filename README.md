@@ -15,7 +15,25 @@ A self-hosted PHP / JavaScript starter inspired by common QR SaaS workflows, wit
 
 ## Deploy on Hostinger or compatible PHP hosting
 
-The repository is deliberately portable; its source configuration does not hardcode the live domain. Build a deployment archive with the canonical HTTPS URL:
+### Automatic deployment (Hostinger)
+
+Hostinger is connected to `brandrootsdigital/scanly` with automatic deployments enabled. Its deployment configuration is:
+
+| Setting | Value |
+| --- | --- |
+| Repository | `brandrootsdigital/scanly` |
+| Branch | `main` |
+| Source directory | `public` |
+| Destination | `public_html` |
+| Auto-deployment | Enabled |
+
+Push updates to `main` (prefer reviewing changes and running the smoke tests before merging). Hostinger fetches the selected source directory automatically; check the deployment history and test the live beta after updates. This is a pilot and the automatic deployment is not currently gated on successful CI. Do not store data, secrets, Git metadata, tests, or deployment ZIPs in the `public/` tree. The server retains its private runtime data in a sibling `scanly-private` directory outside the web root.
+
+The source config uses the current canonical Hostinger HTTPS URL when requested through that domain, and allows a `SCANLY_BASE_URL` environment override for other installations.
+
+### Manual deployment fallback
+
+Build a deployment archive with the canonical HTTPS URL:
 
 ```bash
 python build-hostinger.py --base-url https://honored-lightskyblue-starling-87.hostingersite.com
@@ -23,11 +41,11 @@ python build-hostinger.py --base-url https://honored-lightskyblue-starling-87.ho
 
 Replace the temporary URL with your permanent domain when ready. The generated ZIP contains the public application files and third-party licence notice, with the URL set in its deployment configuration; it excludes Git metadata, tests, runtime/customer data and credentials. In Hostinger File Manager, extract the archive and move its **contents** (including hidden `.htaccess`) directly into the website's existing `public_html`. If the file manager creates a nested extraction folder, move the files up one level so that `public_html/index.php` exists. Remove the deployment ZIP from public access afterward. Back up the existing site and private data outside the document root first.
 
-**Do not deploy the entire main branch into `public_html`.** The current Hostinger installation is manual. GitHub changes do not auto-publish to it. If you configure CI/CD later, deploy only the generated web-facing contents and preserve the existing private data directory.
+**Do not deploy the entire main branch into `public_html`.** Always deploy only the `public/` source directory or the generated web-facing archive, and preserve the existing private storage directory.
 
 1. Set up a dedicated website/domain in your hosting control panel. Enable HTTPS. PHP 8.1+ with sessions, JSON and file access is required (locally tested on PHP 8.4; deployed on Hostinger with PHP 8.5). No Composer or database server is needed for this pilot.
-2. Clone this repository or extract the repository ZIP locally. Use the deployment archive above, or manually upload **the contents of `public/`**, including hidden `.htaccess`, and place a copy of `THIRD_PARTY_LICENSES.txt` in `assets/`, into the domain's document root (often `public_html`). Do not upload the README or tests into the public document root.
-3. Edit `config.php`. Set `base_url` to the final canonical HTTPS URL (no trailing slash), e.g. `'https://yourdomain.ae'`. Do this before creating any dynamic QR codes. The QR code embeds this domain permanently. If hosting in a subdirectory include the subdirectory in `base_url`.
+2. Clone this repository or extract the repository ZIP locally. Use the deployment archive above, or manually upload **the contents of `public/`**, including hidden `.htaccess`, including its bundled `assets/THIRD_PARTY_LICENSES.txt`, into the domain's document root (often `public_html`). Do not upload the README or tests into the public document root.
+3. Set `SCANLY_BASE_URL` or edit the canonical URL fallback in `config.php` to the final HTTPS URL (no trailing slash), e.g. `'https://yourdomain.ae'`. Do this before creating any dynamic QR codes. The QR code embeds this domain permanently. If hosting in a subdirectory include the subdirectory in `base_url`.
 4. Set `storage` to an absolute private directory **outside all publicly served document roots**, writable by the PHP worker. The default is a sibling `scanly-private` directory of the document root (for example, alongside `public_html`, never inside it). On Hostinger, use a private directory under your account's home, not inside another site's public_html. The application creates it if permitted. Never make it world-writable. Keep it out of web-accessible paths even when using Nginx or when .htaccess is ignored.
 5. Open your domain. Register a private pilot account. Create a dynamic QR, save it, download it and scan it on a real phone. Change its destination and check that the same QR redirects to the new destination. Verify analytics, pause/resume, HTTPS, account isolation, exports and mobile layout on your host.
 6. Back up the private directory and configuration securely; losing `data.json` breaks all dynamic links. If migrating servers, preserve the same public domain and data.
@@ -52,7 +70,7 @@ This pilot uses a locked JSON store, atomic replacement and password hashes; the
 ## Verification
 PHP and JS syntax checks passed. Local HTTP API tests passed for registration, sign-in/logout, CSRF, account isolation, saving/updating a dynamic destination, stable QR ID, redirect counts, pause/resume and delete. The bundled QR encoder was run under Node and four rendered matrices were decoded by OpenCV (dynamic URL, WhatsApp URL, text and Wi-Fi). 
 
-On 22 December 2026 the public Hostinger beta was also verified in a live browser: HTTPS homepage, guest static QR preview and enabled export controls, synthetic account registration, dynamic QR save, redirect to an initial destination, update to a second destination with the same QR link, two recorded redirects in the analytics dashboard, and test QR deletion. The test account was signed out. Actual export files, physical phone scanning, custom logo/pattern decoding, hosting filesystem permissions, load capacity and other devices were not independently verified. A synthetic test account remains because self-service account deletion is not yet implemented. See `tests/smoke.py` for the API/encoder test (requires Python requests, OpenCV, NumPy, PHP and Node).
+On 22 December 2026 the public Hostinger beta was also verified in a live browser: HTTPS homepage, guest static QR preview and enabled export controls, synthetic account registration, dynamic QR save, redirect to an initial destination, update to a second destination with the same QR link, two recorded redirects in the analytics dashboard, and test QR deletion. The test account was signed out. Actual export files, physical phone scanning, custom logo/pattern decoding, load capacity and other devices were not independently verified. The hosting file manager subsequently confirmed that `scanly-private` is outside `public_html` with directory permissions 700, and that the first Git deployment left only the application files in the document root. A synthetic test account remains because self-service account deletion is not yet implemented. See `tests/smoke.py` for the API/encoder test (requires Python requests, OpenCV, NumPy, PHP and Node).
 
 ## Third-party code
 `public/assets/qr.js` bundles the QRCode JavaScript implementation by Kazuhiko Arase (MIT), sourced from the vendored implementation in qrcode-terminal. See `THIRD_PARTY_LICENSES.txt`.
@@ -66,7 +84,7 @@ git clone https://github.com/brandrootsdigital/scanly.git
 cd scanly
 ```
 
-This is a PHP backend application and cannot run as a complete site on GitHub Pages, which serves static content. Use GitHub for version control and deploy the generated hosting archive to PHP-compatible hosting as described above.
+This is a PHP backend application and cannot run as a complete site on GitHub Pages, which serves static content. Use GitHub for version control and deploy only the public source folder to PHP-compatible hosting as described above. A manual archive is also available via the build script.
 
 The included GitHub Actions workflow runs PHP and JavaScript syntax checks and the API/QR smoke test on pushes and pull requests. Check the Actions tab for run results. Keep account data, production settings and credentials out of Git. See SECURITY.md.
 
