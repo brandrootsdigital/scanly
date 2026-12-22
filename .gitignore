@@ -25,3 +25,6 @@ Thumbs.db
 __pycache__/
 .venv/
 node_modules/
+
+# Generated hosting deployment packages
+/scanly-hostinger-deploy*.zip
